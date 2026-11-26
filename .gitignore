@@ -1,4 +1,4 @@
-data/raw/
+data/raw/gbif
 .ipynb_checkpoints/
 __pycache__/
 data/interim/
