@@ -1,6 +1,6 @@
 ## Cómo levantar el proyecto
 
-### 1. Clonar y construir los contenedores
+### 1. Construir los contenedores
 
 ```
 docker compose build
