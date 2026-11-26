@@ -1,0 +1,6 @@
+pysolr
+requests
+shapely
+geopandas
+pyarrow
+xlrd

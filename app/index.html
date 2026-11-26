@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Insectos en Áreas Silvestres Protegidas de Costa Rica</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; color: #222; }
+    header { background: #2e5e3e; color: white; padding: 12px 20px; }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 4px 0 0; }
+    nav { background: #e8efe9; padding: 10px 20px; }
+    nav h3 { margin: 6px 0; font-size: 14px; }
+    nav button { margin: 2px; padding: 5px 9px; cursor: pointer; }
+    nav button.activo { background: #2e5e3e; color: white; }
+    main { padding: 15px 20px; }
+    form { display: none; border: 1px solid #ccc; padding: 12px; margin-bottom: 15px; }
+    form.visible { display: block; }
+    form p.ayuda { color: #555; margin-top: 0; }
+    label { display: inline-block; margin: 4px 12px 4px 0; }
+    select, input { padding: 3px; }
+    button[type=submit] { padding: 6px 14px; cursor: pointer; }
+    #mensaje { color: #b00; }
+    #consulta { background: #f4f4f4; padding: 8px; white-space: pre-wrap; font-size: 13px; }
+    #mapa { height: 500px; margin: 10px 0; display: none; }
+    #contenedor_grafico { max-width: 900px; display: none; }
+    table { border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+    th, td { border: 1px solid #bbb; padding: 4px 7px; text-align: left; }
+    th { background: #e8efe9; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Insectos en Áreas Silvestres Protegidas de Costa Rica</h1>
+  <p id="estado">Conectando con Solr...</p>
+</header>
+
+<nav>
+  <h3>Consultas convencionales</h3>
+  <button data-form="f1">1. Campo</button>
+  <button data-form="f2">2. AND / OR / NOT</button>
+  <button data-form="f3">3. Rangos</button>
+  <button data-form="f4">4. Filtros</button>
+  <button data-form="f5">5. Ordenamiento</button>
+  <h3>Facets</h3>
+  <button data-form="f6">6. Field facet</button>
+  <button data-form="f7">7. Range facet</button>
+  <button data-form="f8">8. Query facet</button>
+  <button data-form="f9">9. Facet anidado</button>
+  <button data-form="f10">10. Estadísticas</button>
+  <h3>Consultas geoespaciales</h3>
+  <button data-form="f11">11. Proximidad</button>
+  <button data-form="f12">12. Polígono</button>
+  <button data-form="f13">13. Polígono con facets</button>
+</nav>
+
+<main>
+  <form id="f1" class="consulta" data-n="1">
+    <p class="ayuda">Registros de un orden. Opcionalmente, solo los que tienen una palabra en la localidad.</p>
+    <label>Orden <select name="orden" data-valores="orden" data-defecto="Coleoptera"></select></label>
+    <label>Palabra en la localidad <input name="palabra" value="estacion"></label>
+    <button type="submit">Consultar</button>
+  </form>
+
+  <form id="f2" class="consulta" data-n="2">
+    <p class="ayuda">Registros del orden A o del orden B, en una provincia, excluyendo los que están fuera de las ASP.</p>
+    <label>Orden A <select name="orden1" data-valores="orden" data-defecto="Coleoptera"></select></label>
+    <label>Orden B <select name="orden2" data-valores="orden" data-defecto="Lepidoptera"></select></label>
+    <label>Provincia <select name="provincia" data-valores="provincia" data-defecto="Puntarenas"></select></label>
+    <button type="submit">Consultar</button>
+  </form>
+
+  <form id="f3" class="consulta" data-n="3">
+    <p class="ayuda">Registros entre dos elevaciones y cuya fecha de inicio está entre dos fechas.</p>
+    <label>Elevación mínima (m) <input name="elev_min" type="number" value="1000"></label>
+    <label>Elevación máxima (m) <input name="elev_max" type="number" value="2000"></label>
+    <label>Desde <input name="desde" type="date" value="1990-01-01"></label>
+    <label>Hasta <input name="hasta" type="date" value="1995-12-31"></label>
+    <button type="submit">Consultar</button>
+  </form>
+
+  <form id="f4" class="consulta" data-n="4">
+    <p class="ayuda">Combinación de varios filtros sobre los registros.</p>
+    <label>Familia <select name="familia" data-valores="familia" data-defecto="Scarabaeidae"></select></label>
+    <label>Temporada <select name="temporada" data-valores="temporada" data-defecto="Lluviosa"></select></label>
+    <label><input type="checkbox" name="solo_asp" checked> Solo dentro de ASP</label>
+    <label><input type="checkbox" name="sin_anomalias" checked> Sin anomalías</label>
+    <button type="submit">Consultar</button>
+  </form>
+
+  <form id="f5" class="consulta" data-n="5">
+    <p class="ayuda">Registros de un ASP ordenados por dos campos.</p>
+    <label>ASP <select name="asp" data-valores="asp_nombre" data-defecto="Corcovado"></select></label>
+    <label>Ordenar por
+      <select name="campo1">
+        <option value="anio">Año</option><option value="elevacion_min">Elevación</option>
+        <option value="fecha_inicio">Fecha</option><option value="duracion_dias">Duración</option>
+        <option value="orden">Orden</option><option value="familia">Familia</option>
+      </select>
+      <select name="dir1"><option value="desc">Descendente</option><option value="asc">Ascendente</option></select>
+    </label>
+    <label>y luego por
+      <select name="campo2">
+        <option value="elevacion_min">Elevación</option><option value="anio">Año</option>
+        <option value="fecha_inicio">Fecha</option><option value="duracion_dias">Duración</option>
+        <option value="orden">Orden</option><option value="familia">Familia</option>
+      </select>
+      <select name="dir2"><option value="asc">Ascendente</option><option value="desc">Descendente</option></select>
+    </label>
+    <button type="submit">Consultar</button>
+  </form>
+
+  <form id="f6" class="consulta" data-n="6">
+    <p class="ayuda">Cantidad de registros de cada orden dentro de un ASP.</p>
+    <label>ASP <select name="asp" data-valores="asp_nombre" data-defecto="Guanacaste"></select></label>
+    <button type="submit">Consultar</button>
+  </form>
+
+  <form id="f7" class="consulta" data-n="7">
+    <p class="ayuda">Registros de un orden agrupados en rangos de elevación (0 a 4000 m) o de año (1940 a 2020).</p>
+    <label>Orden <select name="orden" data-valores="orden" data-defecto="Lepidoptera"></select></label>
+    <label>Campo
+      <select name="campo"><option value="elevacion_min">Elevación</option><option value="anio">Año</option></select>
+    </label>
+    <label>Tamaño del rango <input name="gap" type="number" value="500" min="1"></label>
+    <button type="submit">Consultar</button>
+  </form>
+
+  <form id="f8" class="consulta" data-n="8">
+    <p class="ayuda">Compara la cantidad de registros de varios grupos definidos por consultas.</p>
+    <label>Provincia <select name="provincia" data-valores="provincia" data-opcional="(Todas)"></select></label>
+    <button type="submit">Consultar</button>
+  </form>
+
+  <form id="f9" class="consulta" data-n="9">
+    <p class="ayuda">Para cada categoría de manejo, los 5 órdenes con más registros.</p>
+    <label>Provincia <select name="provincia" data-valores="provincia" data-opcional="(Todas)"></select></label>
+    <button type="submit">Consultar</button>
+  </form>
+
+  <form id="f10" class="consulta" data-n="10">
+    <p class="ayuda">Estadísticas de elevación y duración del muestreo para cada categoría de manejo.</p>
+    <label>Orden <select name="orden" data-valores="orden" data-opcional="(Todos)"></select></label>
+    <button type="submit">Consultar</button>
+  </form>
+
+  <form id="f11" class="geo">
+    <p class="ayuda">Haga clic en el mapa para elegir el punto y escriba el radio de búsqueda.</p>
+    <label>Latitud <input id="p_lat" name="lat" value="8.48"></label>
+    <label>Longitud <input id="p_lon" name="lon" value="-83.59"></label>
+    <label>Radio (km) <input name="km" type="number" value="5" min="0.1" step="0.1"></label>
+    <button type="submit">Consultar</button>
+  </form>
+
+  <form id="f12" class="geo">
+    <p class="ayuda">Dibuje un polígono en el mapa con el botón de polígono (esquina superior izquierda del mapa). Haga clic en cada vértice y termine haciendo clic en el primer vértice.</p>
+    <button type="submit">Consultar</button>
+  </form>
+
+  <form id="f13" class="geo">
+    <p class="ayuda">Dibuje un polígono en el mapa. Además de los registros, se muestran los órdenes, las ASP y la elevación dentro del área.</p>
+    <button type="submit">Consultar</button>
+  </form>
+
+  <p>
+    <label>Registros por página
+      <select id="filas">
+        <option>10</option><option selected>50</option><option>100</option><option>500</option><option>1000</option>
+      </select>
+    </label>
+  </p>
+  <p id="mensaje"></p>
+  <div id="mapa"></div>
+
+  <section id="resultado" hidden>
+    <h2 id="titulo"></h2>
+    <p id="total"></p>
+    <h3>Consulta enviada a Solr</h3>
+    <div id="consulta"></div>
+    <div id="estadisticas"></div>
+    <div id="contenedor_grafico"><canvas id="grafico"></canvas></div>
+    <div id="tabla_facets"></div>
+    <h3>Registros</h3>
+    <p>
+      <button id="anterior" type="button">Anterior</button>
+      <span id="pagina"></span>
+      <button id="siguiente" type="button">Siguiente</button>
+    </p>
+    <div id="tabla_docs"></div>
+  </section>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const COLUMNAS_DOCS = [["orden", "Orden"], ["familia", "Familia"], ["especie", "Especie"], ["provincia", "Provincia"],
+    ["localidad", "Localidad"], ["asp_nombre", "ASP"], ["elevacion_min", "Elevación (m)"],
+    ["fecha_inicio", "Fecha"], ["dist", "Distancia (km)"]];
+
+  let grafico = null;
+  let formActual = null;
+  let poligono = null;
+  let ultima = null;
+  let actual = { inicio: 0, total: 0 };
+
+  const mapa = L.map("mapa").setView([9.8, -84.2], 7);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { attribution: "© OpenStreetMap" }).addTo(mapa);
+  const capaPuntos = L.layerGroup().addTo(mapa);
+  const capaReferencia = L.layerGroup().addTo(mapa);
+  const dibujos = new L.FeatureGroup().addTo(mapa);
+  mapa.addControl(new L.Control.Draw({
+    draw: { polygon: true, polyline: false, rectangle: false, circle: false, marker: false, circlemarker: false },
+    edit: { featureGroup: dibujos }
+  }));
+  mapa.on(L.Draw.Event.CREATED, e => {
+    dibujos.clearLayers();
+    dibujos.addLayer(e.layer);
+    poligono = e.layer;
+  });
+  mapa.on(L.Draw.Event.DELETED, () => { poligono = null; });
+  mapa.on("click", e => {
+    if (formActual !== "f11") return;
+    $("p_lat").value = e.latlng.lat.toFixed(5);
+    $("p_lon").value = e.latlng.lng.toFixed(5);
+    capaReferencia.clearLayers();
+    L.marker(e.latlng).addTo(capaReferencia);
+  });
+
+  function numeroCR(valor) {
+    return typeof valor === "number" ? valor.toLocaleString("es-CR") : valor;
+  }
+
+  function crearTabla(columnas, filas) {
+    const tabla = document.createElement("table");
+    const encabezado = tabla.insertRow();
+    columnas.forEach(c => {
+      const th = document.createElement("th");
+      th.textContent = c;
+      encabezado.appendChild(th);
+    });
+    filas.forEach(fila => {
+      const tr = tabla.insertRow();
+      fila.forEach(valor => { tr.insertCell().textContent = valor ?? ""; });
+    });
+    return tabla;
+  }
+
+  function mostrarConsulta(consulta) {
+    const lineas = Object.entries(consulta)
+      .filter(([clave]) => !["wt", "fl"].includes(clave))
+      .map(([clave, valor]) => {
+        if (clave === "json.facet") return clave + " = " + JSON.stringify(JSON.parse(valor), null, 2);
+        if (Array.isArray(valor)) return valor.map(v => clave + " = " + v).join("\n");
+        return clave + " = " + valor;
+      });
+    $("consulta").textContent = lineas.join("\n");
+  }
+
+  function mostrarGrafico(datos) {
+    if (grafico) grafico.destroy();
+    $("contenedor_grafico").style.display = datos ? "block" : "none";
+    if (!datos) return;
+    grafico = new Chart($("grafico"), {
+      type: "bar",
+      data: { labels: datos.etiquetas, datasets: [{ label: datos.titulo, data: datos.valores, backgroundColor: "#4a8a5c" }] },
+      options: { plugins: { title: { display: true, text: datos.titulo } } }
+    });
+  }
+
+  function mostrarUbicaciones(lista) {
+    capaPuntos.clearLayers();
+    if (!lista) return;
+    lista.forEach(([lat, lon, n]) => {
+      L.circleMarker([lat, lon], { radius: 3 + 2 * Math.log10(n), color: "#b00000", weight: 1, fillOpacity: 0.5 })
+        .bindPopup(numeroCR(n) + " registros")
+        .addTo(capaPuntos);
+    });
+  }
+
+  function mostrar(res) {
+    $("resultado").hidden = false;
+    $("titulo").textContent = res.descripcion;
+    actual = { inicio: res.inicio, total: res.total };
+    let total = "Registros encontrados: " + numeroCR(res.total) + ".";
+    if (res.ubicaciones) total += " Ubicaciones distintas en el mapa: " + numeroCR(res.ubicaciones.length) + ".";
+    $("total").textContent = total;
+    $("pagina").textContent = res.docs.length
+      ? "Registros " + numeroCR(res.inicio + 1) + " a " + numeroCR(res.inicio + res.docs.length) + " de " + numeroCR(res.total)
+      : "Sin registros";
+    $("anterior").disabled = res.inicio === 0;
+    $("siguiente").disabled = res.inicio + res.docs.length >= res.total;
+    mostrarConsulta(res.consulta);
+
+    const resumen = res.resumen || {};
+    $("estadisticas").innerHTML = "";
+    if (resumen.estadisticas) {
+      $("estadisticas").appendChild(crearTabla(["Estadística", "Valor"],
+        Object.entries(resumen.estadisticas).map(([k, v]) => [k, numeroCR(v)])));
+    }
+    mostrarGrafico(resumen.grafico);
+    $("tabla_facets").innerHTML = "";
+    if (resumen.tabla) {
+      $("tabla_facets").appendChild(crearTabla(resumen.tabla.columnas, resumen.tabla.filas.map(f => f.map(numeroCR))));
+    }
+
+    const filas = res.docs.map(d => COLUMNAS_DOCS.map(([campo]) => {
+      if (campo === "fecha_inicio" && d[campo]) return d[campo].slice(0, 10);
+      if (campo === "dist" && d[campo] !== undefined) return d[campo].toFixed(2);
+      return numeroCR(d[campo]);
+    }));
+    $("tabla_docs").innerHTML = "";
+    $("tabla_docs").appendChild(crearTabla(COLUMNAS_DOCS.map(c => c[1]), filas));
+    mostrarUbicaciones(res.ubicaciones);
+  }
+
+  async function pedir(url, opciones) {
+    $("mensaje").textContent = "Consultando...";
+    try {
+      const r = await fetch(url, opciones);
+      const datos = await r.json();
+      if (!r.ok) {
+        $("mensaje").textContent = datos.error || "Error en la consulta.";
+        return;
+      }
+      $("mensaje").textContent = "";
+      mostrar(datos);
+    } catch (e) {
+      $("mensaje").textContent = "No se pudo conectar con la aplicación.";
+    }
+  }
+
+  document.querySelectorAll("nav button").forEach(boton => boton.addEventListener("click", () => {
+    formActual = boton.dataset.form;
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("activo", b === boton));
+    document.querySelectorAll("form").forEach(f => f.classList.toggle("visible", f.id === formActual));
+    const esGeo = $(formActual).classList.contains("geo");
+    $("mapa").style.display = esGeo ? "block" : "none";
+    if (esGeo) mapa.invalidateSize();
+    $("resultado").hidden = true;
+    $("mensaje").textContent = "";
+  }));
+
+  function ejecutar(peticion, inicio) {
+    ultima = peticion;
+    const filas = parseInt($("filas").value);
+    if (peticion.cuerpo) {
+      pedir(peticion.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...peticion.cuerpo, filas: filas, inicio: inicio })
+      });
+    } else {
+      pedir(peticion.url + "&filas=" + filas + "&inicio=" + inicio);
+    }
+  }
+
+  $("anterior").addEventListener("click", () => {
+    ejecutar(ultima, Math.max(0, actual.inicio - parseInt($("filas").value)));
+  });
+  $("siguiente").addEventListener("click", () => {
+    ejecutar(ultima, actual.inicio + parseInt($("filas").value));
+  });
+  $("filas").addEventListener("change", () => {
+    if (ultima && !$("resultado").hidden) ejecutar(ultima, 0);
+  });
+
+  document.querySelectorAll("form.consulta").forEach(form => form.addEventListener("submit", e => {
+    e.preventDefault();
+    ejecutar({ url: "/api/consulta/" + form.dataset.n + "?" + new URLSearchParams(new FormData(form)) }, 0);
+  }));
+
+  $("f11").addEventListener("submit", e => {
+    e.preventDefault();
+    const datos = new FormData($("f11"));
+    capaReferencia.clearLayers();
+    const centro = [parseFloat(datos.get("lat")), parseFloat(datos.get("lon"))];
+    L.marker(centro).addTo(capaReferencia);
+    L.circle(centro, { radius: parseFloat(datos.get("km")) * 1000, color: "#2e5e3e", fill: false }).addTo(capaReferencia);
+    ejecutar({ url: "/api/geo/proximidad?" + new URLSearchParams(datos) }, 0);
+  });
+
+  ["f12", "f13"].forEach(id => $(id).addEventListener("submit", e => {
+    e.preventDefault();
+    if (!poligono) {
+      $("mensaje").textContent = "Primero dibuje un polígono en el mapa.";
+      return;
+    }
+    const puntos = poligono.getLatLngs()[0].map(p => [p.lat, p.lng]);
+    ejecutar({ url: "/api/geo/poligono", cuerpo: { puntos: puntos, facets: id === "f13" } }, 0);
+  }));
+
+  async function iniciar() {
+    try {
+      const r = await fetch("/api/estado");
+      const d = await r.json();
+      $("estado").textContent = "Documentos indexados en Solr: " + numeroCR(d.documentos);
+    } catch (e) {
+      $("estado").textContent = "No se pudo conectar con Solr.";
+    }
+    const cache = {};
+    for (const select of document.querySelectorAll("select[data-valores]")) {
+      const campo = select.dataset.valores;
+      if (!cache[campo]) cache[campo] = await (await fetch("/api/valores/" + campo)).json();
+      if (select.hasAttribute("data-opcional")) select.add(new Option(select.dataset.opcional, ""));
+      cache[campo].forEach(v => select.add(new Option(v, v)));
+      if (select.dataset.defecto) select.value = select.dataset.defecto;
+    }
+  }
+
+  iniciar();
+</script>
+</body>
+</html>
