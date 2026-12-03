@@ -150,15 +150,24 @@
     <label>Latitud <input id="p_lat" name="lat" value="8.48"></label>
     <label>Longitud <input id="p_lon" name="lon" value="-83.59"></label>
     <label>Radio (km) <input name="km" type="number" value="5" min="0.1" step="0.1"></label>
+    <label>Orden <select name="orden" data-valores="orden" data-opcional="(Todos)"></select></label>
+    <label>Año desde <input name="anio_desde" type="number" min="1940" max="2015" placeholder="opcional"></label>
+    <label>Año hasta <input name="anio_hasta" type="number" min="1940" max="2015" placeholder="opcional"></label>
     <button type="submit">Consultar</button>
   </form>
 
   <form id="f12" class="geo">
     <p class="ayuda">Dibuje un polígono en el mapa con el botón de polígono (esquina superior izquierda del mapa). Haga clic en cada vértice y termine haciendo clic en el primer vértice.</p>
+    <label>Orden <select name="orden" data-valores="orden" data-opcional="(Todos)"></select></label>
+    <label>Año desde <input name="anio_desde" type="number" min="1940" max="2015" placeholder="opcional"></label>
+    <label>Año hasta <input name="anio_hasta" type="number" min="1940" max="2015" placeholder="opcional"></label>
     <button type="submit">Consultar</button>
   </form>
 
   <form id="f13" class="geo">
+    <label>Orden <select name="orden" data-valores="orden" data-opcional="(Todos)"></select></label>
+    <label>Año desde <input name="anio_desde" type="number" min="1940" max="2015" placeholder="opcional"></label>
+    <label>Año hasta <input name="anio_hasta" type="number" min="1940" max="2015" placeholder="opcional"></label>
     <p class="ayuda">Dibuje un polígono en el mapa. Además de los registros, se muestran los órdenes, las ASP y la elevación dentro del área.</p>
     <button type="submit">Consultar</button>
   </form>
@@ -390,7 +399,8 @@
       return;
     }
     const puntos = poligono.getLatLngs()[0].map(p => [p.lat, p.lng]);
-    ejecutar({ url: "/api/geo/poligono", cuerpo: { puntos: puntos, facets: id === "f13" } }, 0);
+    const filtros = Object.fromEntries(new FormData($(id)));
+    ejecutar({ url: "/api/geo/poligono", cuerpo: { ...filtros, puntos: puntos, facets: id === "f13" } }, 0);
   }));
 
   async function iniciar() {

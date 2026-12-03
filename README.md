@@ -4,6 +4,9 @@
 
 ```
 docker compose build
+
+
+http://localhost:8888/?token=bd2
 ```
 
 ### 2. Etapa 1: ETL con Spark

@@ -216,6 +216,19 @@ def poligono_wkt(puntos):
     coords.append(coords[0])
     return "POLYGON((" + ", ".join(f"{x:.6f} {y:.6f}" for x, y in coords) + "))"
 
+def filtros_extra(fuente):
+    fq = []
+    if fuente.get("orden"):
+        fq.append(f"orden:{texto(fuente['orden'])}")
+    desde, hasta = fuente.get("anio_desde"), fuente.get("anio_hasta")
+    if desde or hasta:
+        a1 = int(numero(desde, "año inicial")) if desde else "*"
+        a2 = int(numero(hasta, "año final")) if hasta else "*"
+        if desde and hasta and a1 > a2:
+            raise ErrorParametro("El año inicial no puede ser mayor que el año final.")
+        fq.append(f"anio:[{a1} TO {a2}]")
+    return fq
+
 
 @app.errorhandler(ErrorParametro)
 def error_parametro(e):
@@ -261,7 +274,7 @@ def proximidad():
     lat, lon, km = numero(a.get("lat"), "latitud"), numero(a.get("lon"), "longitud"), numero(a.get("km"), "radio")
     if km <= 0:
         raise ErrorParametro("El radio debe ser mayor que 0.")
-    params = {"q": "*:*", "fq": "{!geofilt}", "sfield": "ubicacion", "pt": f"{lat},{lon}", "d": km,
+    params = {"q": "*:*", "fq": ["{!geofilt}"] + filtros_extra(a), "sfield": "ubicacion", "pt": f"{lat},{lon}", "d": km,
               "sort": "geodist() asc", "fl": CAMPOS_TABLA + ",dist:geodist()",
               "json.facet": {"ubicaciones": FACET_UBICACIONES}}
     return responder(f"11. Proximidad: registros a menos de {km:g} km del punto seleccionado", params, a)
@@ -272,7 +285,7 @@ def poligono():
     cuerpo = request.get_json(silent=True) or {}
     wkt = poligono_wkt(cuerpo.get("puntos"))
     facet = {"ubicaciones": FACET_UBICACIONES}
-    params = {"q": "*:*", "fq": "{!field f=ubicacion_rpt}Intersects(" + wkt + ")"}
+    params = {"q": "*:*", "fq": ["{!field f=ubicacion_rpt}Intersects(" + wkt + ")"] + filtros_extra(cuerpo)}
     if not cuerpo.get("facets"):
         params["json.facet"] = facet
         return responder("12. Polígono: registros dentro del área dibujada", params, cuerpo)
